@@ -1,0 +1,150 @@
+// Prisma schema for StreamVerse OTT Platform
+// Local dev uses SQLite; for PostgreSQL in production, change provider to "postgresql".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Channel {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  tagline     String?
+  accentColor String     @default("#e50914")
+  badgeText   String     @default("HUB")
+  order       Int        @default(0)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  titles      Title[]
+  categories  Category[]
+
+  @@index([order])
+  @@index([isActive])
+}
+
+model Category {
+  id        String          @id @default(cuid())
+  name      String
+  slug      String          @unique
+  isTopTen  Boolean         @default(false)
+  order     Int             @default(0)
+  channelId String?
+  channel   Channel?        @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  titles    TitleCategory[]
+
+  @@index([order])
+  @@index([channelId])
+}
+
+model Title {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  tmdbId         Int?
+  type           String          @default("MOVIE") // MOVIE | SERIES
+  title          String
+  overview       String          @default("")
+  tagline        String?
+  year           Int?
+  runtime        String?
+  maturityRating String          @default("U/A 13+")
+  matchScore     Int             @default(94)
+  quality        String          @default("HD")
+  languages      String          @default("Hindi, English")
+  genres         String          @default("")
+  cast           String          @default("")
+  director       String?
+  moodTags       String?
+  posterUrl      String
+  backdropUrl    String
+  trailerKey     String?
+  streamUrl      String?
+  streamType     String          @default("HLS") // HLS | MP4 | NONE
+  subtitleUrl    String?
+  watchUrl       String?
+  status         String          @default("PUBLISHED") // PUBLISHED | DRAFT
+  isFeatured     Boolean         @default(false)
+  views          Int             @default(0)
+  channelId      String?
+  channel        Channel?        @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  categories     TitleCategory[]
+  episodes       Episode[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([slug])
+  @@index([tmdbId])
+  @@index([type])
+  @@index([status])
+  @@index([isFeatured])
+  @@index([channelId])
+}
+
+model TitleCategory {
+  titleId    String
+  categoryId String
+  sortOrder  Int      @default(0)
+  title      Title    @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([titleId, categoryId])
+  @@index([categoryId, sortOrder])
+}
+
+model Episode {
+  id            String   @id @default(cuid())
+  titleId       String
+  title         Title    @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  seasonNumber  Int      @default(1)
+  episodeNumber Int
+  name          String
+  overview      String   @default("")
+  runtime       String?
+  thumbUrl      String?
+  streamUrl     String?
+  subtitleUrl   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([titleId, seasonNumber, episodeNumber])
+  @@index([titleId, seasonNumber])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model LiveChannel {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  group            String   @default("News")
+  logoUrl          String?
+  streamUrl        String?
+  youtubeChannelId String?
+  tvgId            String?
+  source           String   @default("FTA_M3U") // FTA_M3U | YOUTUBE | MANUAL
+  isActive         Boolean  @default(true)
+  isFeatured       Boolean  @default(false)
+  order            Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([group])
+  @@index([isActive])
+  @@index([order])
+}
